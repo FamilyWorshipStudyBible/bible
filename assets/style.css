@@ -455,3 +455,25 @@ table.plan tr.era td{padding-left:0}
 .player .pmeta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem 1rem;margin-top:.45rem;font-size:.85rem;color:var(--muted)}
 .player select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--rule);border-radius:4px;padding:.1rem .3rem;margin-left:.3rem}
 .player .perr{margin:.4rem 0 0;font-size:.85rem;color:var(--accent)}
+/* Professor Horner's plan */
+.hprog .hnext{list-style:none;margin:.4rem 0 .2rem;padding:0;columns:2 13rem;column-gap:1.5rem}
+.hprog .hnext li{margin:0 0 .2rem;break-inside:avoid}
+.hprog .hnext .hl{display:inline-block;min-width:3.6rem;color:var(--muted);font-size:.85rem}
+.horner details.hlist{border-top:1px solid var(--rule)}
+.horner details.hlist:last-of-type{border-bottom:1px solid var(--rule)}
+.horner details summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.horner details summary::-webkit-details-marker{display:none}
+.horner details summary::before{content:"";flex:none;width:.42em;height:.42em;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .15s;margin-right:.1rem;align-self:center}
+.horner details[open]>summary::before{transform:rotate(45deg)}
+.horner .hlist>summary{padding:.7rem 0}
+.horner .hln{color:var(--accent);font-weight:600;min-width:3.4rem}
+.horner .hname{font-weight:500}
+.horner .hsum{margin-left:auto;font-size:.85rem;color:var(--muted)}
+.horner .hbook{margin:0 0 .3rem 1.2rem}
+.horner .hbook>summary{padding:.3rem 0}
+.horner .hcount{font-size:.82rem;color:var(--muted)}
+.horner .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(3.4rem,1fr));gap:.25rem .4rem;padding:.3rem 0 .8rem 1rem}
+.horner .hc{display:flex;align-items:center;gap:.3rem;font-feature-settings:"lnum","tnum"}
+.horner .hc input.tick{width:1.05rem;height:1.05rem;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+.horner .hc.done a{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--rule)}
+@media (prefers-reduced-motion:reduce){.horner details summary::before{transition:none}}

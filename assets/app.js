@@ -534,5 +534,90 @@
         }
       });
     }
+
+    // Professor Horner's plan: ten lists, a box for every chapter; a finished list clears itself and starts again
+    var hp = document.getElementById('horner');
+    if (hp) {
+      var HK = 'gsb-plan-horner', hs = { done: {}, rounds: {}, open: [] }, hundo = null;
+      try { var hraw = JSON.parse(get(HK) || 'null'); if (hraw) { (hraw.done || []).forEach(function (k) { hs.done[k] = 1; }); hs.rounds = hraw.rounds || {}; hs.open = hraw.open || []; } } catch (err) {}
+      function hsave() { set(HK, JSON.stringify({ done: Object.keys(hs.done).sort(), rounds: hs.rounds, open: hs.open })); }
+      function hcopy() { return JSON.parse(JSON.stringify({ done: hs.done, rounds: hs.rounds })); }
+      var lists = [].slice.call(document.querySelectorAll('details.hlist')), boxes = [].slice.call(document.querySelectorAll('.horner input.tick'));
+      function listBoxes(l) { return [].slice.call(l.querySelectorAll('input.tick')); }
+      function nextOf(l) { var b = listBoxes(l); for (var i = 0; i < b.length; i++) if (!hs.done[b[i].getAttribute('data-k')]) return b[i]; return null; }
+      function label(cb) { return cb.getAttribute('aria-label'); }
+      var hmsg = hp.querySelector('.pmsg'), hnext = hp.querySelector('.hnext');
+      function hsay(text, undo) {
+        hmsg.innerHTML = ''; hmsg.appendChild(document.createTextNode(text + ' '));
+        if (undo) {
+          var u = document.createElement('button'); u.type = 'button'; u.className = 'linkbtn'; u.textContent = 'Undo';
+          u.addEventListener('click', function () { if (hundo) { hs.done = hundo.done; hs.rounds = hundo.rounds; hundo = null; hsave(); hrefresh(); } hmsg.hidden = true; });
+          hmsg.appendChild(u);
+        }
+        hmsg.hidden = false;
+      }
+      // a list whose every box is ticked is cleared and counted as one more time through
+      function wrap() {
+        var fin = [];
+        lists.forEach(function (l) {
+          var b = listBoxes(l);
+          if (b.every(function (x) { return hs.done[x.getAttribute('data-k')]; })) {
+            b.forEach(function (x) { delete hs.done[x.getAttribute('data-k')]; });
+            var id = l.getAttribute('data-l'); hs.rounds[id] = (hs.rounds[id] || 0) + 1;
+            fin.push('List ' + id + ' (' + l.querySelector('.hname').textContent + ')');
+          }
+        });
+        return fin;
+      }
+      function hrefresh() {
+        boxes.forEach(function (cb) { var on = !!hs.done[cb.getAttribute('data-k')]; cb.checked = on; cb.parentNode.classList.toggle('done', on); });
+        hnext.innerHTML = '';
+        lists.forEach(function (l) {
+          var id = l.getAttribute('data-l'), b = listBoxes(l), n = 0;
+          b.forEach(function (x) { if (hs.done[x.getAttribute('data-k')]) n++; });
+          var nx = nextOf(l), r = hs.rounds[id] || 0;
+          l.querySelector('.hsum').textContent = n + ' of ' + b.length + (r ? ' · read through ' + (r === 1 ? 'once' : r + ' times') : '');
+          [].forEach.call(l.querySelectorAll('details.hbook'), function (bk) {
+            var bb = listBoxes(bk), m = 0; bb.forEach(function (x) { if (hs.done[x.getAttribute('data-k')]) m++; });
+            bk.querySelector('.hcount').textContent = m ? m + ' of ' + bb.length : '';
+          });
+          var li = document.createElement('li');
+          li.innerHTML = '<span class="hl">List ' + id + '</span> ';
+          if (nx) { var a = document.createElement('a'); a.href = nx.nextSibling.getAttribute('href'); a.textContent = label(nx); li.appendChild(a); }
+          hnext.appendChild(li);
+        });
+      }
+      document.querySelector('.horner').addEventListener('change', function (e) {
+        var t = e.target; if (!t.classList || !t.classList.contains('tick')) return;
+        var before = hcopy();
+        if (t.checked) hs.done[t.getAttribute('data-k')] = 1; else delete hs.done[t.getAttribute('data-k')];
+        var fin = wrap(); hsave(); hrefresh();
+        if (fin.length) { hundo = before; hsay('You finished ' + fin.join(' and ') + '. Its boxes are cleared, ready to start again.', true); }
+      });
+      hp.querySelector('.pten').addEventListener('click', function () {
+        hundo = hcopy(); var n = 0;
+        lists.forEach(function (l) { var nx = nextOf(l); if (nx) { hs.done[nx.getAttribute('data-k')] = 1; n++; } });
+        var fin = wrap(); hsave(); hrefresh();
+        hsay('Ticked ' + n + ' chapters.' + (fin.length ? ' You finished ' + fin.join(' and ') + '; its boxes are cleared, ready to start again.' : ''), true);
+      });
+      hp.querySelector('.preset').addEventListener('click', function () {
+        hmsg.innerHTML = ''; hmsg.appendChild(document.createTextNode('Clear every tick in all ten lists, and the count of times through? '));
+        var y = document.createElement('button'); y.type = 'button'; y.className = 'linkbtn'; y.textContent = 'Yes, start over';
+        var no = document.createElement('button'); no.type = 'button'; no.className = 'linkbtn'; no.textContent = 'Cancel';
+        y.addEventListener('click', function () { hundo = hcopy(); hs.done = {}; hs.rounds = {}; hsave(); hrefresh(); hsay('All ticks cleared.', true); });
+        no.addEventListener('click', function () { hmsg.hidden = true; });
+        hmsg.appendChild(y); hmsg.appendChild(document.createTextNode(' ')); hmsg.appendChild(no); hmsg.hidden = false;
+      });
+      // remember which lists and books are open, so coming back from a chapter finds the page as it was
+      var dets = [].slice.call(document.querySelectorAll('.horner details'));
+      function dkey(d) { return d.classList.contains('hlist') ? 'l' + d.getAttribute('data-l') : d.getAttribute('data-b'); }
+      dets.forEach(function (d) {
+        if (hs.open.indexOf(dkey(d)) >= 0) d.open = true;
+        d.addEventListener('toggle', function () {
+          hs.open = dets.filter(function (x) { return x.open; }).map(dkey); hsave();
+        });
+      });
+      hrefresh();
+    }
   });
 })();
